@@ -99,15 +99,15 @@ func (p *ResourcePatch) tags() rortypes.ResourcePatchTags {
 }
 
 // GetAPIVersion returns the API version of the resource
-func (r *ResourcePatch) GetAPIVersion() string {
-	return r.APIVersion
+func (p *ResourcePatch) GetAPIVersion() string {
+	return p.APIVersion
 }
 
-func (r *ResourcePatch) GetKind() string {
-	return r.Kind
+func (p *ResourcePatch) GetKind() string {
+	return p.Kind
 }
 
 // GetRorMeta returns the RorMeta of the resource
-func (r ResourcePatch) GetRorMeta() optional.Optional[rortypes.ResourcePatchRorMeta] {
-	return r.RorMeta
+func (p ResourcePatch) GetRorMeta() optional.Optional[rortypes.ResourcePatchRorMeta] {
+	return p.RorMeta
 }
