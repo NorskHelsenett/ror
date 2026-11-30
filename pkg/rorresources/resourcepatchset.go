@@ -159,7 +159,7 @@ func (rs *ResourcePatchSet) FilterByLabels(search map[string]string) *ResourcePa
 	var response ResourcePatchSet
 
 	for _, resource := range rs.Resources {
-		labels := resource.labels()
+		labels := resource.getLabels()
 		if len(labels) != 0 {
 			if stringhelper.CompareOptionalLabels(search, labels) {
 				response.Add(resource)
