@@ -9,38 +9,79 @@ import (
 // This file holds helpers for the common part of a patch like labels, annotations, tags.
 //
 // Example:
+//
 //	patch := rorresources.NewResourcePatchKubernetesCluster(uid).
 //	    SetLabel("team", "platform").
 //	    RemoveTag("deprecated").
 //	    SetKubernetesCluster(clusterPatch)
 
+// labels returns the label map, if the labels are empty or nil, it returns an empty label map.
+func (p *ResourcePatch) getLabels() optional.Map[string, string] {
+	meta, ok := p.Metadata.Value()
+	if !ok {
+		return optional.Map[string, string]{}
+	}
+	labels, ok := meta.Labels.Value()
+	if !ok {
+		return optional.Map[string, string]{}
+	}
+	return labels
+}
+
 // SetLabel adds a label to the patch.
 func (p *ResourcePatch) SetLabel(key string, value string) *ResourcePatch {
-	p.labels().Set(key, value)
+	p.getLabels().Set(key, value)
 	return p
 }
 
 // RemoveLabel removes a label.
 func (p *ResourcePatch) RemoveLabel(key string) *ResourcePatch {
-	p.labels().Delete(key)
+	p.getLabels().Delete(key)
 	return p
+}
+
+// annotations returns the annotations map, if the annotations are empty or nil, it returns an empty annotation map.
+func (p *ResourcePatch) getAnnotations() optional.Map[string, string] {
+	meta, ok := p.Metadata.Value()
+	if !ok {
+		return optional.Map[string, string]{}
+	}
+
+	annotations, ok := meta.Annotations.Value()
+	if !ok {
+		return optional.Map[string, string]{}
+	}
+	return annotations
 }
 
 // SetAnnotation adds an annotation to the patch.
 func (p *ResourcePatch) SetAnnotation(key string, value string) *ResourcePatch {
-	p.annotations().Set(key, value)
+	p.getAnnotations().Set(key, value)
 	return p
 }
 
 // RemoveAnnotation removes an annotation.
 func (p *ResourcePatch) RemoveAnnotation(key string) *ResourcePatch {
-	p.annotations().Delete(key)
+	p.getAnnotations().Delete(key)
 	return p
+}
+
+// tags returns the tags map. If the tags are empty or nil, it returns an empty tag map.
+func (p *ResourcePatch) getTags() rortypes.ResourcePatchTags {
+	meta, ok := p.RorMeta.Value()
+	if !ok {
+		return rortypes.ResourcePatchTags{}
+	}
+	tags, ok := meta.Tags.Value()
+	if !ok {
+		return rortypes.ResourcePatchTags{}
+	}
+	return tags
 }
 
 // SetTag adds or updates a tag by key.
 func (p *ResourcePatch) SetTag(key string, value string) *ResourcePatch {
-	p.tags()[key] = optional.NewOptional(rortypes.ResourcePatchTag{
+	p.getTags()[key] = optional.NewOptional(rortypes.ResourcePatchTag{
 		Value: optional.NewOptional(value),
 	})
 	return p
@@ -48,7 +89,7 @@ func (p *ResourcePatch) SetTag(key string, value string) *ResourcePatch {
 
 // RemoveTag removes a tag by key.
 func (p *ResourcePatch) RemoveTag(key string) *ResourcePatch {
-	p.tags()[key] = optional.Null[rortypes.ResourcePatchTag]()
+	p.getTags()[key] = optional.Null[rortypes.ResourcePatchTag]()
 	return p
 }
 
@@ -58,44 +99,6 @@ func (p *ResourcePatch) SetOwnerref(ownerref rorresourceowner.RorResourceOwnerRe
 	meta.Ownerref.Set(ownerref)
 	p.RorMeta.Set(meta)
 	return p
-}
-
-// labels returns the label map, if the labels are empty, it initalizes it and returns the empty label map.
-func (p *ResourcePatch) labels() optional.Map[string, string] {
-	meta, _ := p.Metadata.Value()
-	labels, ok := meta.Labels.Value()
-	if !ok {
-		labels = optional.Map[string, string]{}
-		meta.Labels.Set(labels)
-	}
-	p.Metadata.Set(meta)
-	return labels
-}
-
-// annotations returns the annotations map, if the annotations are empty, it initalizes it
-// and returns the empty annotations map.
-func (p *ResourcePatch) annotations() optional.Map[string, string] {
-	meta, _ := p.Metadata.Value()
-	annotations, ok := meta.Annotations.Value()
-	if !ok {
-		annotations = optional.Map[string, string]{}
-		meta.Annotations.Set(annotations)
-	}
-	p.Metadata.Set(meta)
-	return annotations
-}
-
-// tags returns the tags map, if the tags are empty, it initalizes it
-// and returns the empty tags map.
-func (p *ResourcePatch) tags() rortypes.ResourcePatchTags {
-	meta, _ := p.RorMeta.Value()
-	tags, ok := meta.Tags.Value()
-	if !ok {
-		tags = rortypes.ResourcePatchTags{}
-		meta.Tags.Set(tags)
-	}
-	p.RorMeta.Set(meta)
-	return tags
 }
 
 // GetAPIVersion returns the API version of the resource
