@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/log/global"
 )
 
 // SetupOTel initializes OpenTelemetry with the provided options.
@@ -64,7 +63,7 @@ func SetupOTel(ctx context.Context, opts ...Option) (shutdown func(context.Conte
 		return
 	}
 	shutdownFunctions = append(shutdownFunctions, loggerProvider.Shutdown)
-	global.SetLoggerProvider(loggerProvider)
+	otel.SetLoggerProvider(loggerProvider)
 
 	return
 }
