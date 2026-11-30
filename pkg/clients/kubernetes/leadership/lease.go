@@ -103,6 +103,7 @@ func (l *Lease) Run(ctx context.Context, work func(context.Context)) {
 		elector.Run(roundCtx)
 		cancel()
 		active.Lock()
+		//lint:ignore SA2001 Wait for canceled leader work to drain before retrying.
 		active.Unlock()
 		if ctx.Err() == nil {
 			rlog.Warnc(ctx, "Lease leadership lost; retrying election", rlog.String("lease", l.config.Name))
