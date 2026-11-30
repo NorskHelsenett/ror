@@ -150,6 +150,30 @@ func TestLeaseValidationAndCanceledContext(t *testing.T) {
 	}
 }
 
+func TestLeaseDurationRequiresWholeSeconds(t *testing.T) {
+	for _, tt := range []struct {
+		name          string
+		duration      time.Duration
+		renewDeadline time.Duration
+		valid         bool
+	}{
+		{"one second", time.Second, 500 * time.Millisecond, true},
+		{"two seconds", 2 * time.Second, time.Second, true},
+		{"truncated below renewal deadline", 1500 * time.Millisecond, 1400 * time.Millisecond, false},
+		{"fractional even with safe deadline", 2500 * time.Millisecond, time.Second, false},
+		{"just above a second", time.Second + time.Nanosecond, 500 * time.Millisecond, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := testConfig("pod")
+			cfg.LeaseDuration = tt.duration
+			cfg.RenewDeadline = tt.renewDeadline
+			if err := cfg.Validate(); (err == nil) != tt.valid {
+				t.Fatalf("Validate() = %v; valid = %t", err, tt.valid)
+			}
+		})
+	}
+}
+
 func TestLeasesAreIndependentPerSite(t *testing.T) {
 	client := fake.NewClientset()
 	ctx, cancel := context.WithCancel(context.Background())

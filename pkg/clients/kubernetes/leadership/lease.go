@@ -18,7 +18,8 @@ import (
 )
 
 // Config identifies an election and its contender. All contenders must use
-// the same timings and a distinct identity.
+// the same timings and a distinct identity. LeaseDuration must be a whole
+// number of seconds.
 type Config struct {
 	Namespace     string
 	Name          string
@@ -49,6 +50,9 @@ func New(client coordination.LeasesGetter, cfg Config) (*Lease, error) {
 func (c Config) Validate() error {
 	if c.LeaseDuration < time.Second {
 		return errors.New("Lease duration must be at least one second")
+	}
+	if c.LeaseDuration%time.Second != 0 {
+		return errors.New("Lease duration must be a whole number of seconds")
 	}
 	if len(validation.IsDNS1123Label(c.Namespace)) != 0 ||
 		len(validation.IsDNS1123Subdomain(c.Name)) != 0 || c.Identity == "" || c.Identity != strings.TrimSpace(c.Identity) {
