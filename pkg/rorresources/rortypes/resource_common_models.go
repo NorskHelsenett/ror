@@ -62,10 +62,11 @@ type ResourceRorMeta struct {
 	Tags         []ResourceTag                              `json:"tags,omitempty"`
 }
 
-func NewResourceRorMeta(ownerref *rorresourceowner.RorResourceOwnerReference) *ResourceRorMeta {
+func NewResourceRorMeta(ownerref *rorresourceowner.RorResourceOwnerReference, action ResourceAction) *ResourceRorMeta {
 	return &ResourceRorMeta{
 		Tags:     make([]ResourceTag, 0),
 		Ownerref: *ownerref,
+		Action:   action,
 	}
 }
 
