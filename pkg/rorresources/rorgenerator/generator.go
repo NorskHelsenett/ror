@@ -3,6 +3,7 @@ package rorgenerator
 import (
 	"fmt"
 	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path"
@@ -17,7 +18,7 @@ func NewGenerator() *Generator {
 	return &Generator{}
 }
 
-// templateFileOnce will only generate the file if it does not exist
+// TemplateFileOnce will only generate the file if it does not exist
 // if the file exists it will print a message to the console
 func (g Generator) TemplateFileOnce(filepath string, templatePath string, data any) {
 	if g.FileExists(filepath) {
@@ -27,7 +28,7 @@ func (g Generator) TemplateFileOnce(filepath string, templatePath string, data a
 	g.TemplateToFile(filepath, templatePath, data)
 }
 
-// fileExists checks if a file exists and is not a directory before we
+// FileExists checks if a file exists and is not a directory before we
 // try using it to prevent further errors.
 func (g Generator) FileExists(filePath string) bool {
 	fileInfo, err := os.Stat(filePath)
@@ -35,18 +36,18 @@ func (g Generator) FileExists(filePath string) bool {
 		if os.IsNotExist(err) {
 			return false
 		}
-		// Handle other errors if needed
+		slog.Error("checking if file exists:", "error", err)
 	}
 	return !fileInfo.IsDir()
 }
 
-// templateFile will generate the file regardless if it exists or not
+// TemplateFile will generate the file regardless if it exists or not
 func (g Generator) TemplateFile(filepath string, data any) {
 	outfile := strings.TrimSuffix(filepath, path.Ext(filepath))
 	g.TemplateToFile(outfile, filepath, data)
 }
 
-// templateToFile will generate a file from a template to a specific path
+// TemplateToFile will generate a file from a template to a specific path
 func (g Generator) TemplateToFile(filepath string, templatePath string, data any) {
 
 	t, err := os.ReadFile(templatePath) // #nosec G304 - This is a generator and the files are under control
