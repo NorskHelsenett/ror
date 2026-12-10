@@ -357,8 +357,8 @@ export interface ResourceOrganizationalUnitSpec {
 }
 export interface ResourceOrganizationalUnit {
   id: string;
-  spec: ResourceOrganizationalUnitSpec;
-  status: ResourceOrganizationalUnitStatus;
+  spec?: ResourceOrganizationalUnitSpec;
+  status?: ResourceOrganizationalUnitStatus;
 }
 export interface ResourceConfigSpec {
   filter: string;
@@ -1952,9 +1952,9 @@ export interface ResourceNode {
 }
 export interface ResourceNamespace {}
 export interface ResourceTag {
+  properties: { [key: string]: string };
   key: string;
   value: string;
-  properties: { [key: string]: string };
 }
 export interface RorResourceOwnerReference {
   scope: string;
