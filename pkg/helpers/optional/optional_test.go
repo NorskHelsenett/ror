@@ -99,8 +99,9 @@ type nested struct {
 }
 
 type target struct {
-	Name   string
-	Nested nested
+	Name      string
+	Nested    nested
+	NestedPtr *nested
 }
 
 type nestedPatch struct {
@@ -148,6 +149,42 @@ func TestApplyNestedPropagatesErrors(t *testing.T) {
 
 	value := nested{Label: "original"}
 	assert.ErrorIs(t, optional.ApplyNested(optional.NewOptional(failingPatch{}), &value), errPatchFailed)
+}
+
+func TestApplyNestedPtrHandlesTheThreeStates(t *testing.T) {
+	value := target{NestedPtr: &nested{Label: "original", Score: 7}}
+
+	require.NoError(t, optional.ApplyNestedPtr(optional.Unset[*nestedPatch](), &value.NestedPtr))
+	assert.Equal(t, nested{Label: "original", Score: 7}, *value.NestedPtr, "unset leaves the target untouched")
+
+	require.NoError(t, optional.ApplyNestedPtr(optional.NewOptional(&nestedPatch{Label: optional.NewOptional("changed")}), &value.NestedPtr))
+	assert.Equal(t, nested{Label: "changed", Score: 7}, *value.NestedPtr, "a nested patch only touches the fields it mentions")
+
+	require.NoError(t, optional.ApplyNestedPtr(optional.Null[*nestedPatch](), &value.NestedPtr))
+	assert.Nil(t, value.NestedPtr, "null clears the pointer")
+}
+
+func TestApplyNestedPtrAllocatesWhenNil(t *testing.T) {
+	value := target{}
+
+	require.NoError(t, optional.ApplyNestedPtr(optional.NewOptional(&nestedPatch{Label: optional.NewOptional("created")}), &value.NestedPtr))
+	require.NotNil(t, value.NestedPtr, "a value allocates a nil target")
+	assert.Equal(t, nested{Label: "created"}, *value.NestedPtr)
+}
+
+func TestApplyNestedPtrTreatsNilPatchAsClear(t *testing.T) {
+	value := target{NestedPtr: &nested{Label: "original"}}
+
+	require.NoError(t, optional.ApplyNestedPtr(optional.NewOptional[*nestedPatch](nil), &value.NestedPtr))
+	assert.Nil(t, value.NestedPtr, "an optional holding a nil patch clears the pointer instead of panicking")
+}
+
+func TestApplyNestedPtrPropagatesErrors(t *testing.T) {
+	var missing **nested
+	assert.NoError(t, optional.ApplyNestedPtr(optional.NewOptional(&nestedPatch{}), missing), "a nil target is a no-op")
+
+	value := target{NestedPtr: &nested{}}
+	assert.ErrorIs(t, optional.ApplyNestedPtr(optional.NewOptional(&failingPatch{}), &value.NestedPtr), errPatchFailed)
 }
 
 type failingPatch struct{}
