@@ -285,7 +285,7 @@ func TestResourcePatchAppliesToAnotherKind(t *testing.T) {
 
 	patch := rorresources.NewResourcePatchOrganizationalUnit("ou-uid-1").
 		SetOrganizationalUnit(rortypes.ResourcePatchOrganizationalUnit{
-			Spec: optional.NewOptional(rortypes.ResourcePatchOrganizationalUnitSpec{
+			Spec: optional.NewOptional(&rortypes.ResourcePatchOrganizationalUnitSpec{
 				Name: optional.NewOptional("a new name"),
 			}),
 		})
