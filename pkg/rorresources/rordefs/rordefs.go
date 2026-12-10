@@ -31,12 +31,10 @@ const (
 	ApiResourceTypeDatabaseAgent  ApiResourceType = "DatabaseAgent"
 )
 
-// ApiResources
-// The type describing a list of resources implemented in ror
+// ApiResources describes a list of resources implemented in ror
 type ApiResources []ApiResource
 
-// ApiResource
-// The type describing a resource implemented in ror
+// ApiResource describes a resource implemented in ror
 type ApiResource struct {
 	metav1.TypeMeta `json:",inline"`
 	Plural          string
@@ -53,8 +51,7 @@ type ApiResource struct {
 	resource  any
 }
 
-// GetApiVersion
-// Generates the apiVersion from the resource object to match with kubernetes api resources
+// GetApiVersion generates the apiVersion from the resource object to match with kubernetes api resources
 func (m ApiResource) GetApiVersion() string {
 	return m.APIVersion
 }
