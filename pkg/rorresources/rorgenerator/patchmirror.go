@@ -137,6 +137,10 @@ type mirrorField struct {
 	mirrorName string
 	// isMap is set when the field is patched per key through optional.Map.
 	isMap bool
+	// ptr is set when the field is a pointer to a mirrored struct. The mirror
+	// is of the pointed to struct, and the field is applied with ApplyNestedPtr
+	// so that null clears the pointer and a value allocates it when nil.
+	ptr bool
 }
 
 // nested reports whether the field is applied with ApplyNested rather than
@@ -311,6 +315,18 @@ func (g *mirrorGenerator) field(t reflect.Type) (mirrorField, bool, error) {
 		return mirrorField{source: t, mirrorName: name}, true, nil
 	}
 
+	// A pointer to a struct this package owns and can take apart field by
+	// field is mirrored through its element. The mirror is of the pointed to
+	// struct, and the field is applied with ApplyNestedPtr so that null clears
+	// the pointer and a value allocates it when nil.
+	if t.Kind() == reflect.Pointer && g.isMirrored(t.Elem()) {
+		name, err := g.mirror(t.Elem())
+		if err != nil {
+			return mirrorField{}, false, err
+		}
+		return mirrorField{source: t, mirrorName: name, ptr: true}, true, nil
+	}
+
 	if t.Kind() == reflect.Map && t.Name() == "" {
 		if !canRender(t.Key(), g.cfg) || !canRender(t.Elem(), g.cfg) {
 			return mirrorField{}, false, nil
@@ -380,6 +396,9 @@ func renderType(t reflect.Type, imports *importSet, selfPath string) (string, bo
 // fieldExpr returns the type to put inside the optional for a field.
 func (g *mirrorGenerator) fieldExpr(field mirrorField, imports *importSet, optional string) string {
 	if field.mirrorName != "" {
+		if field.ptr {
+			return "*" + field.mirrorName
+		}
 		return field.mirrorName
 	}
 	if field.isMap {
@@ -406,7 +425,13 @@ func (g *mirrorGenerator) writeType(out *strings.Builder, imports *importSet, op
 	fmt.Fprintf(out, "\tif target == nil {\n\t\treturn %s\n\t}\n", g.cfg.NilTargetError)
 	for _, field := range mirror.fields {
 		if field.nested() {
-			fmt.Fprintf(out, "\tif err := %s.ApplyNested(p.%s, &target.%s); err != nil {\n\t\treturn err\n\t}\n", optional, field.name, field.name)
+			apply := "ApplyNested"
+			if field.ptr {
+				// A pointer field is cleared to nil and allocated on demand,
+				// which ApplyNested, written for value targets, cannot express.
+				apply = "ApplyNestedPtr"
+			}
+			fmt.Fprintf(out, "\tif err := %s.%s(p.%s, &target.%s); err != nil {\n\t\treturn err\n\t}\n", optional, apply, field.name, field.name)
 			continue
 		}
 		fmt.Fprintf(out, "\t%s.Apply(p.%s, &target.%s)\n", optional, field.name, field.name)

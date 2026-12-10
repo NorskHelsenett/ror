@@ -13,19 +13,21 @@ import (
 )
 
 type ResourceFixture struct {
-	Name     string             `json:"name,omitempty"`
-	Nested   ResourceFixtureSub `json:"nested"`
-	Labels   map[string]string  `json:"labels"`
-	Items    []string           `json:"items"`
-	Pointer  *string            `json:"pointer"`
-	Stamp    time.Time          `json:"stamp"`
-	Meta     metav1.ObjectMeta  `json:"meta"`
-	Opaque   ResourceFixtureRaw `json:"opaque"`
-	Untagged string
-	Excluded string `json:"excluded"`
-	Secret   string `json:"-"`
-	Callback func() `json:"callback"`
-	hidden   string
+	Name      string              `json:"name,omitempty"`
+	Nested    ResourceFixtureSub  `json:"nested"`
+	NestedPtr *ResourceFixtureSub `json:"nestedptr"`
+	Labels    map[string]string   `json:"labels"`
+	Items     []string            `json:"items"`
+	Pointer   *string             `json:"pointer"`
+	MetaPtr   *metav1.ObjectMeta  `json:"metaptr"`
+	Stamp     time.Time           `json:"stamp"`
+	Meta      metav1.ObjectMeta   `json:"meta"`
+	Opaque    ResourceFixtureRaw  `json:"opaque"`
+	Untagged  string
+	Excluded  string `json:"excluded"`
+	Secret    string `json:"-"`
+	Callback  func() `json:"callback"`
+	hidden    string
 }
 
 type ResourceFixtureSub struct {
@@ -75,7 +77,7 @@ func renderFixture(t *testing.T) string {
 	t.Helper()
 
 	files, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "Fixture", Type: reflect.TypeOf(ResourceFixture{})},
+		{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
 	}, fixtureConfig(), fixtureDeclarations())
 	require.NoError(t, err)
 	require.Len(t, files, 1)
@@ -114,6 +116,16 @@ func TestPatchMirrorFieldKinds(t *testing.T) {
 			name:  "a pointer is a leaf",
 			field: "Pointer optional.Optional[*string] `json:\"pointer,omitzero\"`",
 			apply: "optional.Apply(p.Pointer, &target.Pointer)",
+		},
+		{
+			name:  "a pointer to a mirrored struct mirrors its element",
+			field: "NestedPtr optional.Optional[*PatchFixtureSub] `json:\"nestedptr,omitzero\"`",
+			apply: "optional.ApplyNestedPtr(p.NestedPtr, &target.NestedPtr)",
+		},
+		{
+			name:  "a pointer to a struct of another package is a leaf",
+			field: "MetaPtr optional.Optional[*metav1.ObjectMeta] `json:\"metaptr,omitzero\"`",
+			apply: "optional.Apply(p.MetaPtr, &target.MetaPtr)",
 		},
 		{
 			name:  "a struct of another package is a leaf",
@@ -167,7 +179,7 @@ func TestPatchMirrorFollowsTheDeclaringFile(t *testing.T) {
 	declared["ResourceFixtureSub"] = "resourcedef_fixturesub.go"
 
 	files, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "Fixture", Type: reflect.TypeOf(ResourceFixture{})},
+		{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
 	}, fixtureConfig(), declared)
 	require.NoError(t, err)
 
@@ -181,7 +193,7 @@ func TestPatchMirrorFollowsTheDeclaringFile(t *testing.T) {
 
 func TestPatchMirrorNeedsToKnowWhereATypeIsDeclared(t *testing.T) {
 	_, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "Fixture", Type: reflect.TypeOf(ResourceFixture{})},
+		{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
 	}, fixtureConfig(), map[string]string{})
 
 	assert.ErrorContains(t, err, "could not find where ResourceFixtureSub is declared")
@@ -190,8 +202,8 @@ func TestPatchMirrorNeedsToKnowWhereATypeIsDeclared(t *testing.T) {
 func TestPatchMirrorRejectsCollidingNames(t *testing.T) {
 	// ResourceFixtureSub and FixtureSub would both mirror to PatchFixtureSub.
 	_, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "FixtureSub", Type: reflect.TypeOf(ResourceFixtureSub{})},
-		{Kind: "Other", Type: reflect.TypeOf(FixtureSub{})},
+		{Kind: "FixtureSub", Type: reflect.TypeFor[ResourceFixture]()},
+		{Kind: "Other", Type: reflect.TypeFor[ResourceFixture]()},
 	}, fixtureConfig(), fixtureDeclarations())
 
 	assert.ErrorContains(t, err, "claimed by both")
@@ -202,8 +214,8 @@ func TestPatchMirrorDeclaresASharedStructOnce(t *testing.T) {
 	declared["ResourceFixtureSub"] = "resourcedef_fixturesub.go"
 
 	files, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "Fixture", Type: reflect.TypeOf(ResourceFixture{})},
-		{Kind: "FixtureSub", Type: reflect.TypeOf(ResourceFixtureSub{})},
+		{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
+		{Kind: "FixtureSub", Type: reflect.TypeFor[ResourceFixture]()},
 	}, fixtureConfig(), declared)
 	require.NoError(t, err)
 
@@ -219,7 +231,7 @@ type ResourceFixtureEmpty struct{}
 
 func TestPatchMirrorOfAnEmptyStructCompiles(t *testing.T) {
 	files, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "FixtureEmpty", Type: reflect.TypeOf(ResourceFixtureEmpty{})},
+		{Kind: "FixtureEmpty", Type: reflect.TypeFor[ResourceFixtureEmpty]()},
 	}, fixtureConfig(), map[string]string{"ResourceFixtureEmpty": "resourcedef_fixtureempty.go"})
 	require.NoError(t, err)
 
