@@ -199,3 +199,30 @@ func ApplyNested[P Patcher[T], T any](o Optional[P], target *T) error {
 	}
 	return o.value.ApplyTo(target)
 }
+
+// ApplyNestedPtr writes a nested patch into a pointer target. An unset Optional
+// leaves target untouched, a null Optional and an Optional holding a nil patch
+// both set target to nil, and a value is applied field by field by the nested
+// patch, allocating a zero value for target when it is nil.
+//
+// Use ApplyNestedPtr for pointer fields that have a patch mirror of their own,
+// so that a patch touching one field does not overwrite its siblings and a null
+// clears the pointer instead of zeroing what it points at.
+func ApplyNestedPtr[P Patcher[T], T any](o Optional[*P], target **T) error {
+	if target == nil || !o.set {
+		return nil
+	}
+	patch, ok := o.Value()
+	if !ok || patch == nil {
+		*target = nil
+		return nil
+	}
+	if *target == nil {
+		var zero T
+		*target = &zero
+	}
+	// A method cannot be called on *P directly in generic code, so the patch is
+	// copied out of the pointer into a P value before it is applied.
+	p := *patch
+	return p.ApplyTo(*target)
+}
