@@ -14,9 +14,9 @@ import (
 
 // ResourcePatchOrganizationalUnit is the patch mirror of ResourceOrganizationalUnit.
 type ResourcePatchOrganizationalUnit struct {
-	ID     optional.Optional[string]                                `json:"id,omitzero"`
-	Spec   optional.Optional[ResourcePatchOrganizationalUnitSpec]   `json:"spec,omitzero"`
-	Status optional.Optional[ResourcePatchOrganizationalUnitStatus] `json:"status,omitzero"`
+	ID     optional.Optional[string]                                 `json:"id,omitzero"`
+	Spec   optional.Optional[*ResourcePatchOrganizationalUnitSpec]   `json:"spec,omitzero"`
+	Status optional.Optional[*ResourcePatchOrganizationalUnitStatus] `json:"status,omitzero"`
 }
 
 // ApplyTo writes the patch into target, leaving the fields the patch does
@@ -26,10 +26,10 @@ func (p ResourcePatchOrganizationalUnit) ApplyTo(target *ResourceOrganizationalU
 		return ErrPatchNilTarget
 	}
 	optional.Apply(p.ID, &target.ID)
-	if err := optional.ApplyNested(p.Spec, &target.Spec); err != nil {
+	if err := optional.ApplyNestedPtr(p.Spec, &target.Spec); err != nil {
 		return err
 	}
-	if err := optional.ApplyNested(p.Status, &target.Status); err != nil {
+	if err := optional.ApplyNestedPtr(p.Status, &target.Status); err != nil {
 		return err
 	}
 	return nil
