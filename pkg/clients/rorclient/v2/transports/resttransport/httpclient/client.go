@@ -14,6 +14,7 @@ package httpclient
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -157,6 +158,18 @@ func (h *HttpTransportClientConfig) ValidateUrl() error {
 
 func NewHttpTransportClient(client *http.Client, config *HttpTransportClientConfig, status *HttpTransportClientStatus) *HttpTransportClient {
 	client.Transport = otelhttp.NewTransport(client.Transport)
+
+	tlsConfig := &tls.Config{
+		MinVersion: tls.VersionTLS13,
+		CurvePreferences: []tls.CurveID{
+			tls.X25519MLKEM768,
+			tls.MLKEM1024,
+		},
+	}
+	if transport, ok := client.Transport.(*http.Transport); ok {
+
+		transport.TLSClientConfig = tlsConfig
+	}
 
 	hClient := HttpTransportClient{
 		Client: client,
