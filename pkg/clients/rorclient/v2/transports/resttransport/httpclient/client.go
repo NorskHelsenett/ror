@@ -176,6 +176,14 @@ func NewHttpTransportClient(client *http.Client, config *HttpTransportClientConf
 	return &hClient
 }
 
+type rejectingTransport struct {
+	err error
+}
+
+func (t rejectingTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, t.err
+}
+
 // enforcePQCKeyExchange returns a copy of rt restricted to TLS 1.3 with ML-KEM
 // key exchange. It copies rather than mutates because the caller's transport,
 // or http.DefaultTransport when rt is nil, may be shared with other clients.
@@ -184,9 +192,11 @@ func enforcePQCKeyExchange(rt http.RoundTripper) http.RoundTripper {
 		rt = http.DefaultTransport
 	}
 	transport, ok := rt.(*http.Transport)
-	if !ok {
-		rlog.Error("Could not enforce PQC key exchange", fmt.Errorf("unsupported transport type %T", rt))
-		return rt
+	if !ok || transport == nil {
+		return rejectingTransport{err: fmt.Errorf("cannot enforce PQC key exchange on transport type %T", rt)}
+	}
+	if transport.DialTLS != nil || transport.DialTLSContext != nil {
+		return rejectingTransport{err: fmt.Errorf("cannot enforce PQC key exchange with custom TLS dialers")}
 	}
 	transport = transport.Clone()
 	if transport.TLSClientConfig == nil {
