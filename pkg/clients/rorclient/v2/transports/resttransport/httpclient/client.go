@@ -94,6 +94,11 @@ type HttpTransportClientConfig struct {
 
 	// Version identifies the client version
 	Version rorversion.RorVersion
+
+	// EnforcePQCKeyExchange restricts connections to TLS 1.3 with hybrid
+	// post-quantum key exchange (ML-KEM). Servers that cannot negotiate it are
+	// rejected during the handshake.
+	EnforcePQCKeyExchange bool
 }
 
 // HttpTransportAuthProvider is an interface that authentication providers must implement.
@@ -157,19 +162,10 @@ func (h *HttpTransportClientConfig) ValidateUrl() error {
 }
 
 func NewHttpTransportClient(client *http.Client, config *HttpTransportClientConfig, status *HttpTransportClientStatus) *HttpTransportClient {
+	if config.EnforcePQCKeyExchange {
+		client.Transport = enforcePQCKeyExchange(client.Transport)
+	}
 	client.Transport = otelhttp.NewTransport(client.Transport)
-
-	tlsConfig := &tls.Config{
-		MinVersion: tls.VersionTLS13,
-		CurvePreferences: []tls.CurveID{
-			tls.X25519MLKEM768,
-			tls.MLKEM1024,
-		},
-	}
-	if transport, ok := client.Transport.(*http.Transport); ok {
-
-		transport.TLSClientConfig = tlsConfig
-	}
 
 	hClient := HttpTransportClient{
 		Client: client,
@@ -178,6 +174,27 @@ func NewHttpTransportClient(client *http.Client, config *HttpTransportClientConf
 	}
 
 	return &hClient
+}
+
+// enforcePQCKeyExchange returns a copy of rt restricted to TLS 1.3 with ML-KEM
+// key exchange. It copies rather than mutates because the caller's transport,
+// or http.DefaultTransport when rt is nil, may be shared with other clients.
+func enforcePQCKeyExchange(rt http.RoundTripper) http.RoundTripper {
+	if rt == nil {
+		rt = http.DefaultTransport
+	}
+	transport, ok := rt.(*http.Transport)
+	if !ok {
+		rlog.Error("Could not enforce PQC key exchange", fmt.Errorf("unsupported transport type %T", rt))
+		return rt
+	}
+	transport = transport.Clone()
+	if transport.TLSClientConfig == nil {
+		transport.TLSClientConfig = &tls.Config{}
+	}
+	transport.TLSClientConfig.MinVersion = tls.VersionTLS13
+	transport.TLSClientConfig.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768, tls.MLKEM1024}
+	return transport
 }
 
 // GetRole returns the configured role of the client.

@@ -88,6 +88,10 @@ const (
 	MS_HTTP_PORT ConfigConst = "MS_HTTP_PORT"
 
 	ENABLE_PPROF ConfigConst = "ENABLE_PPROF"
+
+	// ENFORCE_PQC_KEY_EXCHANGE restricts ROR API clients to TLS 1.3 with hybrid
+	// post-quantum (ML-KEM) key exchange. Disabled by default.
+	ENFORCE_PQC_KEY_EXCHANGE ConfigConst = "ENFORCE_PQC_KEY_EXCHANGE"
 )
 
 type EnvironmentVariableConfig struct {
@@ -191,6 +195,7 @@ var ConfigConsts = EnvironmentVariables{
 	{key: "HTTP_BIND_PORT", deprecated: false, description: ""},
 	{key: "LOCAL_KUBERNETES_ROR_BASE_URL", deprecated: false, description: ""},
 	{key: "ENABLE_PPROF", deprecated: false, description: ""},
+	{key: "ENFORCE_PQC_KEY_EXCHANGE", deprecated: false, description: "Restricts ROR API clients to TLS 1.3 with hybrid post-quantum (ML-KEM) key exchange. Disabled by default."},
 }
 
 func (ev *EnvironmentVariables) IsSet(val string) bool {
