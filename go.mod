@@ -1,6 +1,6 @@
 module github.com/NorskHelsenett/ror
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/Azure/azure-sdk-for-go/sdk/azidentity v1.15.0
