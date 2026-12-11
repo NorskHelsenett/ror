@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -30,6 +31,12 @@ func TestNewHttpTransportClientPQCKeyExchange(t *testing.T) {
 			enforce:   true,
 			serverTLS: &tls.Config{},
 			wantCurve: tls.X25519MLKEM768,
+		},
+		{
+			name:      "enforced and server only supports P-384 hybrid",
+			enforce:   true,
+			serverTLS: &tls.Config{CurvePreferences: []tls.CurveID{tls.SecP384r1MLKEM1024}},
+			wantCurve: tls.SecP384r1MLKEM1024,
 		},
 		{
 			name:      "enforced and server only supports TLS 1.2",
@@ -81,6 +88,39 @@ func TestNewHttpTransportClientPQCKeyExchange(t *testing.T) {
 				t.Errorf("negotiated curve = %v, want %v", gotCurve, tt.wantCurve)
 			}
 		})
+	}
+}
+
+// TestNewHttpTransportClientPQCOffersOnlyHybridGroups checks the documented
+// hybrid-only policy: pure ML-KEM groups must never be offered. It lists the
+// allowed groups rather than naming forbidden ones, so it compiles on runtimes
+// that lack pure ML-KEM constants.
+func TestNewHttpTransportClientPQCOffersOnlyHybridGroups(t *testing.T) {
+	t.Parallel()
+
+	hybrid := []tls.CurveID{tls.X25519MLKEM768, tls.SecP256r1MLKEM768, tls.SecP384r1MLKEM1024}
+	offered := make(chan []tls.CurveID, 1)
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	server.TLS = &tls.Config{GetConfigForClient: func(hello *tls.ClientHelloInfo) (*tls.Config, error) {
+		offered <- hello.SupportedCurves
+		return nil, nil
+	}}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	client := httpclient.NewHttpTransportClient(server.Client(), &httpclient.HttpTransportClientConfig{
+		BaseURL:               server.URL,
+		AuthProvider:          httpauthprovider.NewNoAuthprovider(),
+		EnforcePQCKeyExchange: true,
+	}, httpclient.NewHttpTransportClientStatus())
+	if err := client.GetJSON(t.Context(), "/", nil); err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+
+	for _, curve := range <-offered {
+		if !slices.Contains(hybrid, curve) {
+			t.Errorf("client offered non-hybrid group %v", curve)
+		}
 	}
 }
 

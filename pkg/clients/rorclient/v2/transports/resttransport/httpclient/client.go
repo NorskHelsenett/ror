@@ -184,8 +184,8 @@ func (t rejectingTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, t.err
 }
 
-// enforcePQCKeyExchange returns a copy of rt restricted to TLS 1.3 with ML-KEM
-// key exchange. It copies rather than mutates because the caller's transport,
+// enforcePQCKeyExchange returns a copy of rt restricted to TLS 1.3 with hybrid
+// ML-KEM key exchange. It copies rather than mutates because the caller's transport,
 // or http.DefaultTransport when rt is nil, may be shared with other clients.
 func enforcePQCKeyExchange(rt http.RoundTripper) http.RoundTripper {
 	if rt == nil {
@@ -203,7 +203,10 @@ func enforcePQCKeyExchange(rt http.RoundTripper) http.RoundTripper {
 		transport.TLSClientConfig = &tls.Config{}
 	}
 	transport.TLSClientConfig.MinVersion = tls.VersionTLS13
-	transport.TLSClientConfig.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768, tls.MLKEM1024}
+	// Hybrid groups only: each pairs ML-KEM with a classical curve, so the
+	// connection stays secure if either half is broken. Pure ML-KEM groups are
+	// deliberately excluded.
+	transport.TLSClientConfig.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768, tls.SecP256r1MLKEM768, tls.SecP384r1MLKEM1024}
 	return transport
 }
 
