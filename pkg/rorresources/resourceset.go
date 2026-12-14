@@ -11,7 +11,7 @@ import (
 	"github.com/NorskHelsenett/ror/pkg/rlog"
 )
 
-// ResourceSet is the common way to present one or more resources in rors.
+// ResourceSet is the common way to present one or more resources in ror.
 type ResourceSet struct {
 	query      *ResourceQuery
 	Resources  []*Resource `json:"resources,omitempty"`
@@ -59,7 +59,7 @@ func (rs *ResourceSet) ToJson() ([]byte, error) {
 // Next moves the cursor along, use Get() to fetch the value eg:
 //
 //	    for resourceSet.Next(){
-//		     stringhelpers.PrettyprintStruct(resourceSet.Get())
+//		     stringhelper.PrettyprintStruct(resourceSet.Get())
 //	    }
 func (rs *ResourceSet) Next() bool {
 	if rs.nextcursor > (len(rs.Resources) - 1) {
@@ -87,7 +87,7 @@ func (rs *ResourceSet) Get() *Resource {
 	return rs.Resources[cursor]
 }
 
-// All returns a slice with all resources
+// GetAll returns a slice with all resources
 func (rs *ResourceSet) GetAll() []*Resource {
 	return rs.Resources
 }
@@ -97,7 +97,7 @@ func (rs *ResourceSet) Len() int {
 	return len(rs.Resources)
 }
 
-// Function to return resource by name.
+// GetByName returns resource by name.
 func (rs *ResourceSet) GetByName(search string) *Resource {
 	for _, resource := range rs.Resources {
 		if resource.GetName() == search {
