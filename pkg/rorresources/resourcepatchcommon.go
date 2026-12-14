@@ -15,16 +15,17 @@ import (
 //	    RemoveTag("deprecated").
 //	    SetKubernetesCluster(clusterPatch)
 
-// labels returns the label map, if the labels are empty or nil, it returns an empty label map.
+// getLabels returns the label map, if the labels are unset it initializes an
+// empty label map, wires it into the patch and returns it, so callers can
+// mutate the returned map and have the change land on the patch.
 func (p *ResourcePatch) getLabels() optional.Map[string, string] {
-	meta, ok := p.Metadata.Value()
-	if !ok {
-		return optional.Map[string, string]{}
-	}
+	meta, _ := p.Metadata.Value()
 	labels, ok := meta.Labels.Value()
 	if !ok {
-		return optional.Map[string, string]{}
+		labels = optional.Map[string, string]{}
+		meta.Labels.Set(labels)
 	}
+	p.Metadata.Set(meta)
 	return labels
 }
 
@@ -40,17 +41,18 @@ func (p *ResourcePatch) RemoveLabel(key string) *ResourcePatch {
 	return p
 }
 
-// annotations returns the annotations map, if the annotations are empty or nil, it returns an empty annotation map.
+// getAnnotations returns the annotations map, if the annotations are unset it
+// initializes an empty annotations map, wires it into the patch and returns
+// it, so callers can mutate the returned map and have the change land on the
+// patch.
 func (p *ResourcePatch) getAnnotations() optional.Map[string, string] {
-	meta, ok := p.Metadata.Value()
-	if !ok {
-		return optional.Map[string, string]{}
-	}
-
+	meta, _ := p.Metadata.Value()
 	annotations, ok := meta.Annotations.Value()
 	if !ok {
-		return optional.Map[string, string]{}
+		annotations = optional.Map[string, string]{}
+		meta.Annotations.Set(annotations)
 	}
+	p.Metadata.Set(meta)
 	return annotations
 }
 
@@ -66,16 +68,17 @@ func (p *ResourcePatch) RemoveAnnotation(key string) *ResourcePatch {
 	return p
 }
 
-// tags returns the tags map. If the tags are empty or nil, it returns an empty tag map.
+// getTags returns the tags map, if the tags are unset it initializes an empty
+// tags map, wires it into the patch and returns it, so callers can mutate the
+// returned map and have the change land on the patch.
 func (p *ResourcePatch) getTags() rortypes.ResourcePatchTags {
-	meta, ok := p.RorMeta.Value()
-	if !ok {
-		return rortypes.ResourcePatchTags{}
-	}
+	meta, _ := p.RorMeta.Value()
 	tags, ok := meta.Tags.Value()
 	if !ok {
-		return rortypes.ResourcePatchTags{}
+		tags = rortypes.ResourcePatchTags{}
+		meta.Tags.Set(tags)
 	}
+	p.RorMeta.Set(meta)
 	return tags
 }
 

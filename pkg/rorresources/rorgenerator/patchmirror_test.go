@@ -202,8 +202,8 @@ func TestPatchMirrorNeedsToKnowWhereATypeIsDeclared(t *testing.T) {
 func TestPatchMirrorRejectsCollidingNames(t *testing.T) {
 	// ResourceFixtureSub and FixtureSub would both mirror to PatchFixtureSub.
 	_, err := renderPatchMirrorFiles([]PatchMirrorRoot{
-		{Kind: "FixtureSub", Type: reflect.TypeFor[ResourceFixture]()},
-		{Kind: "Other", Type: reflect.TypeFor[ResourceFixture]()},
+		{Kind: "FixtureSub", Type: reflect.TypeFor[ResourceFixtureSub]()},
+		{Kind: "Other", Type: reflect.TypeFor[FixtureSub]()},
 	}, fixtureConfig(), fixtureDeclarations())
 
 	assert.ErrorContains(t, err, "claimed by both")
@@ -215,7 +215,7 @@ func TestPatchMirrorDeclaresASharedStructOnce(t *testing.T) {
 
 	files, err := renderPatchMirrorFiles([]PatchMirrorRoot{
 		{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
-		{Kind: "FixtureSub", Type: reflect.TypeFor[ResourceFixture]()},
+		{Kind: "FixtureSub", Type: reflect.TypeFor[ResourceFixtureSub]()},
 	}, fixtureConfig(), declared)
 	require.NoError(t, err)
 

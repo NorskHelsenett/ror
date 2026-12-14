@@ -277,6 +277,7 @@ func TestResourcePatchAppliesToAnotherKind(t *testing.T) {
 	res := rorresources.NewRorOrganizationalUnitResource()
 	res.Metadata = metav1.ObjectMeta{Name: "an-ou", UID: "ou-uid-1"}
 	res.OrganizationalUnitResource.ID = "ou-1"
+	res.OrganizationalUnitResource.Spec = &rortypes.ResourceOrganizationalUnitSpec{}
 	res.OrganizationalUnitResource.Spec.Name = "the original name"
 	res.OrganizationalUnitResource.Spec.Type = rortypes.OrganizationalUnitTypeProject
 

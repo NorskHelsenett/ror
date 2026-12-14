@@ -1,8 +1,9 @@
+// Package rorgenerator provides a generator for creating Go source files from templates.
+// It is used to generate code framework, including resource definitions, patches, and other related files.
 package rorgenerator
 
 import (
 	"fmt"
-	"log"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -28,15 +29,15 @@ func (g Generator) TemplateFileOnce(filepath string, templatePath string, data a
 	g.TemplateToFile(filepath, templatePath, data)
 }
 
-// FileExists checks if a file exists and is not a directory before we
-// try using it to prevent further errors.
+// FileExists checks if a path is a file and is not a directory.
 func (g Generator) FileExists(filePath string) bool {
 	fileInfo, err := os.Stat(filePath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return false
 		}
-		slog.Error("checking if file exists:", "error", err)
+		slog.Error("Could not stat file", "path", filePath, "error", err)
+		return false
 	}
 	return !fileInfo.IsDir()
 }
@@ -53,7 +54,7 @@ func (g Generator) TemplateToFile(filepath string, templatePath string, data any
 	t, err := os.ReadFile(templatePath) // #nosec G304 - This is a generator and the files are under control
 
 	if err != nil {
-		log.Print(err)
+		slog.Error("Could not read template", "path", templatePath, "error", err)
 		return
 	}
 	funcMap := template.FuncMap{
