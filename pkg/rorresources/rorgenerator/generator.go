@@ -1,8 +1,10 @@
+// Package rorgenerator provides a generator for creating Go source files from templates.
+// It is used to generate code framework, including resource definitions, patches, and other related files.
 package rorgenerator
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path"
@@ -17,7 +19,7 @@ func NewGenerator() *Generator {
 	return &Generator{}
 }
 
-// templateFileOnce will only generate the file if it does not exist
+// TemplateFileOnce will only generate the file if it does not exist
 // if the file exists it will print a message to the console
 func (g Generator) TemplateFileOnce(filepath string, templatePath string, data any) {
 	if g.FileExists(filepath) {
@@ -27,32 +29,32 @@ func (g Generator) TemplateFileOnce(filepath string, templatePath string, data a
 	g.TemplateToFile(filepath, templatePath, data)
 }
 
-// fileExists checks if a file exists and is not a directory before we
-// try using it to prevent further errors.
+// FileExists checks if a path is a file and is not a directory.
 func (g Generator) FileExists(filePath string) bool {
 	fileInfo, err := os.Stat(filePath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return false
 		}
-		// Handle other errors if needed
+		slog.Error("Could not stat file", "path", filePath, "error", err)
+		return false
 	}
 	return !fileInfo.IsDir()
 }
 
-// templateFile will generate the file regardless if it exists or not
+// TemplateFile will generate the file regardless if it exists or not
 func (g Generator) TemplateFile(filepath string, data any) {
 	outfile := strings.TrimSuffix(filepath, path.Ext(filepath))
 	g.TemplateToFile(outfile, filepath, data)
 }
 
-// templateToFile will generate a file from a template to a specific path
+// TemplateToFile will generate a file from a template to a specific path
 func (g Generator) TemplateToFile(filepath string, templatePath string, data any) {
 
 	t, err := os.ReadFile(templatePath) // #nosec G304 - This is a generator and the files are under control
 
 	if err != nil {
-		log.Print(err)
+		slog.Error("Could not read template", "path", templatePath, "error", err)
 		return
 	}
 	funcMap := template.FuncMap{
@@ -86,11 +88,26 @@ func (g Generator) TemplateToFile(filepath string, templatePath string, data any
 	fmt.Println("Generated file: ", filepath)
 }
 
-// touchFile will create a file if it does not exist
+// TouchFile will create a file if it does not exist
 func (g Generator) TouchFile(filePath string) error {
 	file, err := os.OpenFile(filePath, os.O_RDONLY|os.O_CREATE, 0644)
 	if err != nil {
 		return err
 	}
 	return file.Close()
+}
+
+// WriteGoFile writes generated go source to a path and formats it.
+func (g Generator) WriteGoFile(filePath string, source string) error {
+	if err := os.WriteFile(filePath, []byte(source), 0600); err != nil { // #nosec G306 - generated source is not secret
+		return fmt.Errorf("could not write %s: %w", filePath, err)
+	}
+
+	fmtcmd := exec.Command("go", "fmt", filePath)
+	if out, err := fmtcmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("go fmt failed on %s: %w: %s", filePath, err, out)
+	}
+
+	fmt.Println("Generated file: ", filePath)
+	return nil
 }

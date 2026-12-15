@@ -1,3 +1,4 @@
+// Package stringhelper provides helper functions for string manipulation and hashing.
 package stringhelper
 
 import (
@@ -9,6 +10,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+
+	"github.com/NorskHelsenett/ror/pkg/helpers/optional"
 )
 
 type StringType = string
@@ -98,6 +101,21 @@ func CompareLabels(search map[string]string, labels map[string]string) bool {
 	return i == len(search)
 }
 
+// CompareOptionalLabels compares two maps of labels
+func CompareOptionalLabels(search map[string]string, labels optional.Map[string, string]) bool {
+	i := 0
+	for k, v := range search {
+		label, ok := labels.Get(k)
+		if !ok {
+			continue
+		}
+		if label == v {
+			i = i + 1
+		}
+	}
+	return i == len(search)
+}
+
 // PrettyprintStruct prints a struct in a pretty way
 func PrettyprintStruct(obj any) {
 	empJSON, err := json.MarshalIndent(obj, "", "  ")
@@ -110,7 +128,7 @@ func PrettyprintStruct(obj any) {
 	}
 }
 
-// Hash a password with the SHA-512 algorithm
+// HashSHA512 a password with the SHA-512 algorithm
 func HashSHA512(text string, salt []byte) string {
 	// Convert password string to byte slice
 	var textByte = []byte(text)
@@ -133,7 +151,7 @@ func HashSHA512(text string, salt []byte) string {
 	return hashedHex
 }
 
-// Check if two passwords match
+// DoHashsMatchWithString checks if two passwords match
 func DoHashsMatchWithString(hash, text string, salt []byte) bool {
 	var textHash = HashSHA512(text, salt)
 	return hash == textHash

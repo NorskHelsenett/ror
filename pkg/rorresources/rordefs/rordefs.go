@@ -31,12 +31,10 @@ const (
 	ApiResourceTypeDatabaseAgent  ApiResourceType = "DatabaseAgent"
 )
 
-// ApiResources
-// The type describing a list of resources implemented in ror
+// ApiResources describes a list of resources implemented in ror
 type ApiResources []ApiResource
 
-// ApiResource
-// The type describing a resource implemented in ror
+// ApiResource describes a resource implemented in ror
 type ApiResource struct {
 	metav1.TypeMeta `json:",inline"`
 	Plural          string
@@ -46,11 +44,14 @@ type ApiResource struct {
 	// ProtectedBy names the capability (without verb) required to access this
 	// resource kind; empty means it is accessible with the standard ror caps.
 	ProtectedBy aclcaps.Capability
-	resource    any
+	// Patchable marks the kind as supporting partial updates. A patchable kind
+	// gets a generated patch mirror in rortypes and a field on
+	// rorresources.ResourcePatch.
+	Patchable bool
+	resource  any
 }
 
-// GetApiVersion
-// Generates the apiVersion from the resource object to match with kubernetes api resources
+// GetApiVersion generates the apiVersion from the resource object to match with kubernetes api resources
 func (m ApiResource) GetApiVersion() string {
 	return m.APIVersion
 }
@@ -131,6 +132,17 @@ func (m ApiResources) ProtectedByKind(kind string) aclcaps.Capability {
 		}
 	}
 	return ""
+}
+
+// GetPatchableResources returns the resources that support partial updates.
+func (m ApiResources) GetPatchableResources() ApiResources {
+	var resources ApiResources
+	for _, resource := range m {
+		if resource.Patchable {
+			resources = append(resources, resource)
+		}
+	}
+	return resources
 }
 
 // Deprecated: migrate to the ApiResources.GetSchemasByType

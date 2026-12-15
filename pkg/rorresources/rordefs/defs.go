@@ -1,5 +1,5 @@
-// The package provides the models and variables needed to generate code and endpoints for the implemented rorresources
-package rordefs // Package resourcegeneratormodels
+// Package rordefs provide the models and variables needed to generate code and endpoints for the implemented rorresources
+package rordefs
 
 import (
 	"github.com/NorskHelsenett/ror/pkg/models/aclmodels/aclcaps"
@@ -287,6 +287,7 @@ var ResourceKubernetesCluster = ApiResource{
 	Namespaced: true,
 	Types:      []ApiResourceType{ApiResourceTypeInternal, ApiResourceTypeTanzuAgent},
 	Versions:   []ApiVersions{ApiVersionV1, ApiVersionV2},
+	Patchable:  true,
 }
 
 var ResourceProvider = ApiResource{
@@ -519,6 +520,7 @@ var ResourceOrganizationalUnit = ApiResource{
 	Namespaced: false,
 	Types:      []ApiResourceType{ApiResourceTypeInternal},
 	Versions:   []ApiVersions{ApiVersionV2},
+	Patchable:  true,
 }
 
 var ResourceDatabase = ApiResource{

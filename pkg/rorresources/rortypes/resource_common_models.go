@@ -1,4 +1,4 @@
-// package delivers apicontracts for resources
+// Package rortypes delivers apicontracts for resources
 package rortypes
 
 import (
@@ -22,6 +22,7 @@ var (
 	// aclmodels.ErrInvalidScope is returned when the scope is invalid
 	ErrInvalidScope   = errors.New("invalid scope")
 	ErrInvalidSubject = errors.New("invalid subject")
+	ErrPatchNilTarget = errors.New("patch target is nil")
 )
 
 type ResourceTagProperties string
@@ -43,7 +44,7 @@ func (p ResourceTagProperties) TSName() string {
 	}
 }
 
-// Commonresource defines the minimum resource definition.
+// CommonResource defines the minimum resource definition.
 type CommonResource struct {
 	metav1.TypeMeta `json:",inline"`
 	Metadata        metav1.ObjectMeta `json:"metadata" protobuf:"bytes,1,opt,name=metadata"`
@@ -61,10 +62,24 @@ type ResourceRorMeta struct {
 	Tags         []ResourceTag                              `json:"tags,omitempty"`
 }
 
+// NewResourceRorMeta builds a ResourceRorMeta with an initialized, empty tag
+// slice and the given action. A nil ownerref is allowed and leaves a zero
+// owner reference.
+func NewResourceRorMeta(ownerref *rorresourceowner.RorResourceOwnerReference, action ResourceAction) *ResourceRorMeta {
+	meta := &ResourceRorMeta{
+		Tags:   make([]ResourceTag, 0),
+		Action: action,
+	}
+	if ownerref != nil {
+		meta.Ownerref = *ownerref
+	}
+	return meta
+}
+
 type ResourceTag struct {
+	Properties map[ResourceTagProperties]string `json:"properties" ts_type:"{ [key: string]: string }"`
 	Key        string                           `json:"key"`
 	Value      string                           `json:"value"`
-	Properties map[ResourceTagProperties]string `json:"properties" ts_type:"{ [key: string]: string }"`
 }
 
 func (t ResourceRorMeta) GetTagValueByKey(key string) (string, bool) {
