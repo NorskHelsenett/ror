@@ -2,6 +2,7 @@ package rorresources_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/NorskHelsenett/ror/pkg/helpers/optional"
@@ -298,4 +299,25 @@ func TestResourcePatchAppliesToAnotherKind(t *testing.T) {
 	assert.Equal(t, rortypes.OrganizationalUnitTypeProject, out.OrganizationalUnitResource.Spec.Type, "an unset field should be left untouched")
 	assert.Equal(t, "ou-1", out.OrganizationalUnitResource.ID, "an unset field should be left untouched")
 	assert.Equal(t, "the original name", in.OrganizationalUnitResource.Spec.Name, "the input must not be mutated")
+}
+
+// A wire payload with a top-level null on metadata is rejected through the
+// full Apply path instead of silently wiping identity on the clone.
+func TestResourcePatchApplyRejectsNullMetadata(t *testing.T) {
+	current := newTestKubernetesCluster(t)
+	current.RorMeta.Hash = "derived-hash"
+
+	payload := fmt.Sprintf(`{"uid":%q,"kind":%q,"apiVersion":%q,"metadata":null}`,
+		testClusterUID, current.Kind, current.APIVersion)
+	var patch rorresources.ResourcePatch
+	require.NoError(t, json.Unmarshal([]byte(payload), &patch))
+	require.True(t, patch.Metadata.IsNull())
+
+	out, err := patch.Apply(current)
+
+	require.ErrorIs(t, err, rortypes.ErrPatchNullMetadata)
+	assert.Nil(t, out)
+	assert.Equal(t, "a-cluster", current.Metadata.Name, "the input must not be mutated")
+	assert.Equal(t, testClusterUID, string(current.Metadata.UID), "the input must not be mutated")
+	assert.Equal(t, "derived-hash", current.RorMeta.Hash, "the input must not be mutated")
 }

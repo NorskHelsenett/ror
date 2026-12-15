@@ -1,11 +1,23 @@
 package rortypes
 
 import (
+	"errors"
 	"sort"
 
 	"github.com/NorskHelsenett/ror/pkg/helpers/optional"
 	"github.com/NorskHelsenett/ror/pkg/models/aclmodels/rorresourceowner"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
+
+var (
+	// ErrPatchNullMetadata is returned when a patch sets metadata to null.
+	// Nulling the whole field would rewrite identity the patch mirror
+	// deliberately does not carry; null labels or annotations instead.
+	ErrPatchNullMetadata = errors.New("resource patch metadata cannot be null, null labels or annotations instead")
+	// ErrPatchNullRormeta is returned when a patch sets rormeta to null.
+	// Nulling the whole field would wipe the derived Hash; null the
+	// individual rormeta fields instead.
+	ErrPatchNullRormeta = errors.New("resource patch rormeta cannot be null, null the individual fields instead")
 )
 
 // This file holds the patch mirror of CommonResource, the part every resource
@@ -15,10 +27,12 @@ import (
 //   - metav1.ObjectMeta is owned by kubernetes and most of it identifies the
 //     resource. Only labels and annotations are patchable, the rest (name,
 //     uid, namespace, resourceVersion, timestamps) is identity or bookkeeping
-//     that a partial update must not rewrite.
+//     that a partial update must not rewrite. A top level null on metadata is
+//     rejected with ErrPatchNullMetadata for this reason.
 //   - ResourceRorMeta.Hash is derived from the resource by GenRorHash, so it
 //     is deliberately absent: patching it would only let a caller store a hash
-//     that does not match the resource.
+//     that does not match the resource. A top level null on rormeta is
+//     rejected with ErrPatchNullRormeta for this reason.
 //   - TypeMeta is absent for the same reason. The kind and apiVersion of a
 //     patch identify the target, they are not a payload.
 
@@ -34,10 +48,20 @@ func (p ResourcePatchCommon) IsEmpty() bool {
 }
 
 // ApplyTo writes the patch into target, leaving the fields the patch does not
-// mention untouched.
+// mention untouched. A top-level null on Metadata or RorMeta is rejected with
+// ErrPatchNullMetadata or ErrPatchNullRormeta: nulling either field wholesale
+// would rewrite identity and bookkeeping the patch mirror deliberately does
+// not carry. Null the individual patchable fields instead, for example
+// {"metadata": {"labels": null}} to clear all labels.
 func (p ResourcePatchCommon) ApplyTo(target *CommonResource) error {
 	if target == nil {
 		return ErrPatchNilTarget
+	}
+	if p.Metadata.IsNull() {
+		return ErrPatchNullMetadata
+	}
+	if p.RorMeta.IsNull() {
+		return ErrPatchNullRormeta
 	}
 	if err := optional.ApplyNested(p.Metadata, &target.Metadata); err != nil {
 		return err
