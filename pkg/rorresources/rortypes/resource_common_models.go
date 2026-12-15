@@ -62,12 +62,18 @@ type ResourceRorMeta struct {
 	Tags         []ResourceTag                              `json:"tags,omitempty"`
 }
 
+// NewResourceRorMeta builds a ResourceRorMeta with an initialized, empty tag
+// slice and the given action. A nil ownerref is allowed and leaves a zero
+// owner reference.
 func NewResourceRorMeta(ownerref *rorresourceowner.RorResourceOwnerReference, action ResourceAction) *ResourceRorMeta {
-	return &ResourceRorMeta{
-		Tags:     make([]ResourceTag, 0),
-		Ownerref: *ownerref,
-		Action:   action,
+	meta := &ResourceRorMeta{
+		Tags:   make([]ResourceTag, 0),
+		Action: action,
 	}
+	if ownerref != nil {
+		meta.Ownerref = *ownerref
+	}
+	return meta
 }
 
 type ResourceTag struct {
