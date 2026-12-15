@@ -41,6 +41,22 @@ func (p *ResourcePatch) RemoveLabel(key string) *ResourcePatch {
 	return p
 }
 
+// patchedLabels returns the labels the patch carries, without changing any
+// state. An unset or null labels field returns nil: a patch that does not set
+// label values has nothing for a label filter to match on, and reading the
+// labels must not initialize or overwrite the metadata of the patch.
+func (p *ResourcePatch) patchedLabels() optional.Map[string, string] {
+	meta, ok := p.Metadata.Value()
+	if !ok {
+		return nil
+	}
+	labels, ok := meta.Labels.Value()
+	if !ok {
+		return nil
+	}
+	return labels
+}
+
 // getAnnotations returns the annotations map, if the annotations are unset it
 // initializes an empty annotations map, wires it into the patch and returns
 // it, so callers can mutate the returned map and have the change land on the
