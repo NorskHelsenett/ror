@@ -89,3 +89,21 @@ func TestResourcePatchSetGetOnNilReceiver(t *testing.T) {
 	var set *rorresources.ResourcePatchSet
 	assert.Nil(t, set.Get(), "Get on a nil set must return nil instead of panicking")
 }
+
+// The trivial readers treat a nil set as empty, matching the guarded Get and
+// GetByUID.
+func TestResourcePatchSetNilReceiverLenAndGetAll(t *testing.T) {
+	var rs *rorresources.ResourcePatchSet
+
+	assert.Equal(t, 0, rs.Len())
+	assert.Nil(t, rs.GetAll())
+}
+
+// Mutators keep panicking on a nil receiver: that is a programming error, not
+// a state. Pinned so the boundary stays deliberate.
+func TestResourcePatchSetNilReceiverMutatorsStayPanicky(t *testing.T) {
+	var rs *rorresources.ResourcePatchSet
+
+	assert.Panics(t, func() { _ = rs.Add(rorresources.NewResourcePatchKubernetesCluster("x")) })
+	assert.Panics(t, func() { _ = rs.Next() })
+}

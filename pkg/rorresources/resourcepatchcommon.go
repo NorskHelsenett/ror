@@ -122,14 +122,24 @@ func (p *ResourcePatch) SetOwnerref(ownerref rorresourceowner.RorResourceOwnerRe
 
 // GetAPIVersion returns the API version of the resource
 func (p *ResourcePatch) GetAPIVersion() string {
+	if p == nil {
+		return ""
+	}
 	return p.APIVersion
 }
 
 func (p *ResourcePatch) GetKind() string {
+	if p == nil {
+		return ""
+	}
 	return p.Kind
 }
 
-// GetRorMeta returns the RorMeta of the resource
-func (p ResourcePatch) GetRorMeta() optional.Optional[rortypes.ResourcePatchRorMeta] {
+// GetRorMeta returns the RorMeta of the resource. A nil patch reports an
+// unset RorMeta, like the guarded getters in this family.
+func (p *ResourcePatch) GetRorMeta() optional.Optional[rortypes.ResourcePatchRorMeta] {
+	if p == nil {
+		return optional.Unset[rortypes.ResourcePatchRorMeta]()
+	}
 	return p.RorMeta
 }

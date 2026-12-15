@@ -100,25 +100,21 @@ func (rs *ResourcePatchSet) Get() *ResourcePatch {
 	return rs.Resources[cursor]
 }
 
-// GetAll returns a slice with all patch resources
+// GetAll returns a slice with all patch resources. A nil set reports no resources.
 func (rs *ResourcePatchSet) GetAll() []*ResourcePatch {
+	if rs == nil {
+		return nil
+	}
 	return rs.Resources
 }
 
-// Len returns the number of patch resources in the ResourceSet
+// Len returns the number of patch resources in the ResourceSet. A nil set has length 0.
 func (rs *ResourcePatchSet) Len() int {
+	if rs == nil {
+		return 0
+	}
 	return len(rs.Resources)
 }
-
-// // Function to return resource by name.
-// func (r *ResourcePatchSet) GetByName(search string) *ResourcePatch {
-// 	for _, resource := range r.Resources {
-// 		if resource.GetName() == search {
-// 			return resource
-// 		}
-// 	}
-// 	return nil
-// }
 
 // GetByUID returns a resource by uid.
 // Since the UID is supposed to be unique, this function will return the first resource that matches the uid.

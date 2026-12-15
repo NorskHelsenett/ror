@@ -89,18 +89,27 @@ func (rs *ResourceSet) Get() *Resource {
 	return rs.Resources[cursor]
 }
 
-// GetAll returns a slice with all resources
+// GetAll returns a slice with all resources. A nil set reports no resources.
 func (rs *ResourceSet) GetAll() []*Resource {
+	if rs == nil {
+		return nil
+	}
 	return rs.Resources
 }
 
-// Len returns the number of resources in the ResourceSetr
+// Len returns the number of resources in the ResourceSetr. A nil set has length 0.
 func (rs *ResourceSet) Len() int {
+	if rs == nil {
+		return 0
+	}
 	return len(rs.Resources)
 }
 
 // GetByName returns resource by name.
 func (rs *ResourceSet) GetByName(search string) *Resource {
+	if rs == nil {
+		return nil
+	}
 	for _, resource := range rs.Resources {
 		if resource.GetName() == search {
 			return resource

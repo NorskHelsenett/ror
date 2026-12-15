@@ -2,6 +2,7 @@ package rorresources_test
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"github.com/NorskHelsenett/ror/pkg/helpers/optional"
@@ -143,4 +144,27 @@ func mustTag(t *testing.T, res *rorresources.Resource, key string) rortypes.Reso
 	tag, ok := res.RorMeta.GetTagByKey(key)
 	require.True(t, ok, "expected a tag with key %q", key)
 	return tag
+}
+
+// The getter family treats a nil patch as an empty patch: GetUID was already
+// guarded, GetAPIVersion/GetKind/GetRorMeta now match it.
+func TestResourcePatchNilReceiverGetters(t *testing.T) {
+	var p *rorresources.ResourcePatch
+
+	assert.Equal(t, "", p.GetUID(), "GetUID is the anchor of the family")
+	assert.Equal(t, "", p.GetAPIVersion(), "a nil patch reports an empty APIVersion")
+	assert.Equal(t, "", p.GetKind(), "a nil patch reports an empty Kind")
+	assert.False(t, p.GetRorMeta().IsSet(), "a nil patch reports an unset RorMeta")
+}
+
+// GetRorMeta must be pointer-receiver like every other declared method on
+// ResourcePatch: a value receiver copies the struct on every call and nil
+// panics in the implicit dereference before any guard could run.
+func TestResourcePatchGetRorMetaHasPointerReceiver(t *testing.T) {
+	valTyp := reflect.TypeFor[rorresources.ResourcePatch]()
+
+	for method := range valTyp.Methods() {
+		assert.NotEqual(t, "GetRorMeta", method.Name,
+			"a value type's method set only holds value-receiver methods")
+	}
 }

@@ -55,3 +55,27 @@ func TestResourceSetGetOnNilReceiver(t *testing.T) {
 	var set *rorresources.ResourceSet
 	assert.Nil(t, set.Get(), "Get on a nil set must return nil instead of panicking")
 }
+
+// GetByName matches the guarded GetByUid, and the trivial readers treat a nil
+// set as empty.
+func TestResourceSetNilReceiverGetByNameLenAndGetAll(t *testing.T) {
+	var rs *rorresources.ResourceSet
+
+	assert.Nil(t, rs.GetByName("x"), "GetByName guards nil like GetByUid")
+	assert.Equal(t, 0, rs.Len())
+	assert.Nil(t, rs.GetAll())
+}
+
+func TestResourceSetNilReceiverMutatorsStayPanicky(t *testing.T) {
+	var rs *rorresources.ResourceSet
+
+	assert.Panics(t, func() { rs.DeleteByUid("x") }, "a nil mutator receiver is a programming error, not a state")
+}
+
+func TestResourceSetGetByNameFinds(t *testing.T) {
+	set := rorresources.NewResourceSet()
+	set.Add(newTestResourceSetMember(t, "uid-1"))
+
+	assert.NotNil(t, set.GetByName("a-resource"))
+	assert.Nil(t, set.GetByName("nope"))
+}
