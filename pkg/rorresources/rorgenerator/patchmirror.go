@@ -165,10 +165,18 @@ func renderPatchMirrorFiles(roots []PatchMirrorRoot, cfg PatchMirrorConfig, decl
 	}
 
 	rootNames := map[string]string{}
+	rootTypes := map[string]reflect.Type{}
 	for _, root := range roots {
 		if root.Type == nil || root.Type.Kind() != reflect.Struct {
 			return nil, fmt.Errorf("patch mirror root %q is not a struct", root.Kind)
 		}
+		// One interface per Kind: a duplicated Kind would render the same
+		// interface name twice into one package, so reject it the way the
+		// generator rejects a colliding mirror name.
+		if existing, dup := rootTypes[root.Kind]; dup {
+			return nil, fmt.Errorf("patch mirror kind %q is claimed by both %s and %s", root.Kind, existing.Name(), root.Type.Name())
+		}
+		rootTypes[root.Kind] = root.Type
 		name, err := gen.mirror(root.Type)
 		if err != nil {
 			return nil, err

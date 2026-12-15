@@ -297,3 +297,41 @@ func countOccurrences(haystack string, needle string) int {
 	}
 	return count
 }
+
+// cmd/generator builds one root per GetPatchableResources entry and nothing
+// enforces Kind uniqueness there, so the renderer must reject a duplicate Kind
+// the same way it rejects a colliding mirror name.
+func TestPatchMirrorRejectsDuplicateKinds(t *testing.T) {
+	declared := fixtureDeclarations()
+	declared["ResourceFixtureEmpty"] = "resourcedef_fixtureempty.go"
+
+	tests := []struct {
+		name    string
+		roots   []PatchMirrorRoot
+		wantErr string
+	}{
+		{
+			name: "same type twice",
+			roots: []PatchMirrorRoot{
+				{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
+				{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
+			},
+			wantErr: `kind "Fixture" is claimed by both ResourceFixture and ResourceFixture`,
+		},
+		{
+			name: "different types under one kind",
+			roots: []PatchMirrorRoot{
+				{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixture]()},
+				{Kind: "Fixture", Type: reflect.TypeFor[ResourceFixtureEmpty]()},
+			},
+			wantErr: `kind "Fixture" is claimed by both ResourceFixture and ResourceFixtureEmpty`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := renderPatchMirrorFiles(tt.roots, fixtureConfig(), declared)
+			assert.ErrorContains(t, err, tt.wantErr)
+		})
+	}
+}
