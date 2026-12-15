@@ -51,3 +51,41 @@ func TestFilterByLabelsSelectsMatchingPatches(t *testing.T) {
 	require.Equal(t, 1, filtered.Len())
 	assert.Same(t, match, filtered.GetByUID("uid-1"))
 }
+
+func TestResourcePatchSetGetOnEmptySet(t *testing.T) {
+	set := rorresources.NewResourcePatchSet()
+	assert.Nil(t, set.Get(), "Get on an empty set must return nil instead of panicking")
+}
+
+func TestResourcePatchSetGetIterates(t *testing.T) {
+	set := rorresources.NewResourcePatchSet()
+	first := rorresources.NewResourcePatchKubernetesCluster("uid-1")
+	second := rorresources.NewResourcePatchKubernetesCluster("uid-2")
+	require.NoError(t, set.Add(first))
+	require.NoError(t, set.Add(second))
+
+	assert.Same(t, first, set.Get(), "Get before Next returns the first patch")
+	require.True(t, set.Next())
+	assert.Same(t, first, set.Get())
+	require.True(t, set.Next())
+	assert.Same(t, second, set.Get())
+	require.False(t, set.Next())
+	assert.Same(t, first, set.Get(), "Get after exhaustion restarts at the first patch")
+}
+
+func TestResourcePatchSetGetAfterShrink(t *testing.T) {
+	set := rorresources.NewResourcePatchSet()
+	require.NoError(t, set.Add(rorresources.NewResourcePatchKubernetesCluster("uid-1")))
+	require.NoError(t, set.Add(rorresources.NewResourcePatchKubernetesCluster("uid-2")))
+
+	require.True(t, set.Next())
+	require.True(t, set.Next())
+	set.DeleteByUID("uid-1")
+
+	assert.Nil(t, set.Get(), "a stale cursor past the shrunken set must return nil instead of panicking")
+}
+
+func TestResourcePatchSetGetOnNilReceiver(t *testing.T) {
+	var set *rorresources.ResourcePatchSet
+	assert.Nil(t, set.Get(), "Get on a nil set must return nil instead of panicking")
+}

@@ -82,17 +82,19 @@ func (rs *ResourcePatchSet) Next() bool {
 }
 
 // Get returns the value of the current patch resource. can be used without moving the
-// pointer in case the resourceset only contains one patch resource.
+// pointer in case the resourceset only contains one patch resource. It returns
+// nil when the set is empty or the cursor is stale, so callers never index
+// out of bounds.
 func (rs *ResourcePatchSet) Get() *ResourcePatch {
+	if rs == nil || len(rs.Resources) == 0 {
+		return nil
+	}
 	cursor := rs.nextcursor - 1
 	if rs.nextcursor == 0 {
 		cursor = 0
 	}
-	if cursor > len(rs.Resources) {
+	if cursor >= len(rs.Resources) {
 		rlog.Error("ResourceSet.Get() cursor out of bounds", nil)
-		return nil
-	}
-	if rs.Resources == nil {
 		return nil
 	}
 	return rs.Resources[cursor]
