@@ -130,7 +130,7 @@ func (o Optional[T]) Ptr() *T {
 	return &v
 }
 
-// Any returns the value as any to satisfy OptionalAny interface
+// Any returns the value as any.
 func (o Optional[T]) Any() (any, bool) {
 	if !o.set || o.null {
 		return nil, false
