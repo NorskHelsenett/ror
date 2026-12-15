@@ -29,10 +29,10 @@ func NewMap[K comparable, V any](values map[K]V) Map[K, V] {
 	return patch
 }
 
-// Set marks key to be written with value.
-func (m Map[K, V]) Set(key K, value V) Map[K, V] {
+// Set marks key to be written with value. It mutates the map in place and
+// panics on a nil map — initialize with NewMap or a composite literal.
+func (m Map[K, V]) Set(key K, value V) {
 	m[key] = NewOptional(value)
-	return m
 }
 
 // Get returns the value of a key and whether the key is set to that value.
@@ -43,10 +43,10 @@ func (m Map[K, V]) Get(key K) (V, bool) {
 	return m[key].Value()
 }
 
-// Delete marks key to be removed from the target.
-func (m Map[K, V]) Delete(key K) Map[K, V] {
+// Delete marks key to be removed from the target. It mutates the map in place
+// and panics on a nil map — initialize with NewMap or a composite literal.
+func (m Map[K, V]) Delete(key K) {
 	m[key] = Null[V]()
-	return m
 }
 
 // ApplyTo applies the map to the target map, writing values and removing keys. Unset keys are ignored.

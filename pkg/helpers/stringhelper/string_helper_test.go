@@ -57,5 +57,6 @@ func TestCompareOptionalLabels(t *testing.T) {
 
 func mustDelete(key string) optional.Map[string, string] {
 	labels := optional.Map[string, string]{}
-	return labels.Delete(key)
+	labels.Delete(key)
+	return labels
 }

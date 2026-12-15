@@ -29,8 +29,24 @@ func TestMapAllocatesANilTarget(t *testing.T) {
 	assert.Equal(t, map[string]string{"a": "b"}, target)
 
 	var untouched map[string]string
-	require.NoError(t, optional.Map[string, string]{}.Delete("a").ApplyTo(&untouched))
+	deletePatch := optional.Map[string, string]{}
+	deletePatch.Delete("a")
+	require.NoError(t, deletePatch.ApplyTo(&untouched))
 	assert.Nil(t, untouched, "deleting from a nil map must not allocate one")
+}
+
+// The zero value of Map is a nil map: Get reads it safely, but Set and Delete
+// panic — the mutation methods need an initialized map, which is what NewMap
+// and composite literals provide.
+func TestMapZeroValueIsGetSafeButPanicsOnMutation(t *testing.T) {
+	var m optional.Map[string, string]
+
+	v, ok := m.Get("anything")
+	assert.False(t, ok, "Get on the zero value is safe")
+	assert.Equal(t, "", v)
+
+	assert.Panics(t, func() { m.Set("a", "b") }, "Set on a nil map panics")
+	assert.Panics(t, func() { m.Delete("a") }, "Delete on a nil map panics")
 }
 
 func TestMapWrappedInAnOptionalCarriesTheThreeStates(t *testing.T) {
