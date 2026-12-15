@@ -2,6 +2,7 @@ package optional_test
 
 import (
 	"encoding/json"
+	"maps"
 	"testing"
 
 	"github.com/NorskHelsenett/ror/pkg/helpers/optional"
@@ -39,29 +40,45 @@ func TestMapWrappedInAnOptionalCarriesTheThreeStates(t *testing.T) {
 
 	original := map[string]string{"a": "1", "b": "2"}
 
-	target := maps(original)
+	target := copyMaps(original)
 	var untouched doc
 	require.NoError(t, json.Unmarshal([]byte(`{}`), &untouched))
 	require.NoError(t, optional.ApplyNested(untouched.Labels, &target))
 	assert.Equal(t, original, target, "an unset map is left untouched")
 
-	target = maps(original)
+	target = copyMaps(original)
 	var cleared doc
 	require.NoError(t, json.Unmarshal([]byte(`{"labels":null}`), &cleared))
 	require.NoError(t, optional.ApplyNested(cleared.Labels, &target))
 	assert.Empty(t, target, "a null map is cleared")
 
-	target = maps(original)
+	target = copyMaps(original)
 	var merged doc
 	require.NoError(t, json.Unmarshal([]byte(`{"labels":{"a":null,"c":"3"}}`), &merged))
 	require.NoError(t, optional.ApplyNested(merged.Labels, &target))
 	assert.Equal(t, map[string]string{"b": "2", "c": "3"}, target, "a map value is merged per key")
 }
 
-func maps(in map[string]string) map[string]string {
+func TestMapGetReportsOnlyKeysSetToAValue(t *testing.T) {
+	patch := optional.Map[string, string]{}
+	patch.Set("set", "value")
+	patch.Delete("deleted")
+
+	value, ok := patch.Get("set")
+	assert.True(t, ok, "a key set to a value is reported")
+	assert.Equal(t, "value", value)
+
+	value, ok = patch.Get("deleted")
+	assert.False(t, ok, "a key marked for deletion carries no value and must report false")
+	assert.Equal(t, "", value)
+
+	value, ok = patch.Get("absent")
+	assert.False(t, ok, "an absent key reports false")
+	assert.Equal(t, "", value)
+}
+
+func copyMaps(in map[string]string) map[string]string {
 	out := make(map[string]string, len(in))
-	for key, value := range in {
-		out[key] = value
-	}
+	maps.Copy(out, in)
 	return out
 }

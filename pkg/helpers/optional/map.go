@@ -35,11 +35,12 @@ func (m Map[K, V]) Set(key K, value V) Map[K, V] {
 	return m
 }
 
-// Get returns the value and a boolean indicating if the key is set.
-// If the bool is false, the value is the zero value of V - "" for string, 0 for int, etc..
-// If the bool is true, the  value is the value of V.
+// Get returns the value of a key and whether the key is set to that value.
+// A key marked for deletion with Delete reports false like an absent key,
+// because a deletion carries no value a caller can use. The value is the zero
+// value of V when the bool is false.
 func (m Map[K, V]) Get(key K) (V, bool) {
-	return m[key].value, m[key].IsSet()
+	return m[key].Value()
 }
 
 // Delete marks key to be removed from the target.
