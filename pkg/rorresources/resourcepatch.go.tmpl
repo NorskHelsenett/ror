@@ -20,6 +20,7 @@ var (
 	ErrPatchEmptyUID             = errors.New("resource patch has no uid")
 	ErrPatchUIDMismatch          = errors.New("resource patch uid does not match the resource")
 	ErrPatchKindMismatch         = errors.New("resource patch kind does not match the resource")
+	ErrPatchAPIVersionMismatch   = errors.New("resource patch apiVersion does not match the resource")
 	ErrPatchEmpty                = errors.New("resource patch would change nothing")
 	ErrPatchNoSubResource        = errors.New("resource has no sub resource to patch")
 	ErrPatchKindNotAllowed       = errors.New("resource patch carries a sub resource of another kind")
@@ -152,11 +153,29 @@ func (p *ResourcePatch) Apply(in *Resource) (*Resource, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
-	if in.GetUID() != "" && in.GetUID() != p.UID {
-		return nil, ErrPatchUIDMismatch
+
+	// If the patch carries a uid, it must match the resource's uid.
+	// If the patch does not carry a uid, it is assumed to be for the resource's uid and the patch is updated to carry it.
+	if in.GetUID() != "" {
+		if in.GetUID() != p.GetUID() {
+			return nil, ErrPatchUIDMismatch
+		}
 	}
-	if in.GetKind() != p.Kind || in.GetAPIVersion() != p.APIVersion {
-		return nil, ErrPatchKindMismatch
+
+	// If the patch carries a kind, it must match the resource's kind.
+	// If the patch does not carry a kind, it is assumed to be for the resource's kind.
+	if in.Kind != "" {
+		if in.Kind != p.Kind {
+			return nil, ErrPatchKindMismatch
+		}
+	}
+
+	// If the patch carries a APIVersion, it must match the resource's APIVersion.
+	// If the patch does not carry a APIVersion, it is assumed to be for the resource's APIVersion.
+	if in.GetAPIVersion() != "" {
+		if in.GetAPIVersion() != p.GetAPIVersion() {
+			return nil, ErrPatchAPIVersionMismatch
+		}
 	}
 
 	out, err := cloneResource(in)
