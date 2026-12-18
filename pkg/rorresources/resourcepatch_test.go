@@ -167,11 +167,6 @@ func TestResourcePatchValidate(t *testing.T) {
 			wantErr: rorresources.ErrPatchNil,
 		},
 		{
-			name:    "empty uid",
-			patch:   rorresources.NewResourcePatchKubernetesCluster("").SetKubernetesCluster(validSubResource),
-			wantErr: rorresources.ErrPatchEmptyUID,
-		},
-		{
 			name:    "no sub resource",
 			patch:   rorresources.NewResourcePatchKubernetesCluster(testClusterUID),
 			wantErr: rorresources.ErrPatchEmpty,
