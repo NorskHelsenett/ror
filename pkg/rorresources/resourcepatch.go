@@ -139,9 +139,6 @@ func (p *ResourcePatch) Validate() error {
 	if p.UID == "" {
 		return ErrPatchEmptyUID
 	}
-	if p.Kind == "" || p.APIVersion == "" {
-		return ErrPatchKindMismatch
-	}
 	if p.IsEmpty() {
 		return ErrPatchEmpty
 	}
