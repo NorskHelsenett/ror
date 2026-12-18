@@ -119,9 +119,6 @@ func (p *ResourcePatch) Validate() error {
 	if p.UID == "" {
 		return ErrPatchEmptyUID
 	}
-	if p.Kind == "" || p.APIVersion == "" {
-		return ErrPatchKindMismatch
-	}
 	if p.IsEmpty() {
 		return ErrPatchEmpty
 	}
@@ -154,25 +151,25 @@ func (p *ResourcePatch) Apply(in *Resource) (*Resource, error) {
 		return nil, err
 	}
 
-	// If the patch carries a uid, it must match the resource's uid.
-	// If the patch does not carry a uid, it is assumed to be for the resource's uid and the patch is updated to carry it.
-	if in.GetUID() != "" {
-		if in.GetUID() != p.GetUID() {
-			return nil, ErrPatchUIDMismatch
-		}
-	}
-
 	// If the patch carries a kind, it must match the resource's kind.
 	// If the patch does not carry a kind, it is assumed to be for the resource's kind.
-	if in.Kind != "" {
+	if p.Kind != "" {
 		if in.Kind != p.Kind {
 			return nil, ErrPatchKindMismatch
 		}
 	}
 
+	// If the patch carries a uid, it must match the resource's uid.
+	// If the patch does not carry a uid, it is assumed to be for the resource's uid and the patch is updated to carry it.
+	if p.GetUID() != "" {
+		if in.GetUID() != p.GetUID() {
+			return nil, ErrPatchUIDMismatch
+		}
+	}
+
 	// If the patch carries a APIVersion, it must match the resource's APIVersion.
 	// If the patch does not carry a APIVersion, it is assumed to be for the resource's APIVersion.
-	if in.GetAPIVersion() != "" {
+	if p.GetAPIVersion() != "" {
 		if in.GetAPIVersion() != p.GetAPIVersion() {
 			return nil, ErrPatchAPIVersionMismatch
 		}
